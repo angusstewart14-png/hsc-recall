@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>HSC Study App</title>
+  <style>
+    :root{
+      --bg:#0f172a;--panel:#111827;--panel2:#1f2937;--text:#e5e7eb;--muted:#9ca3af;
+      --accent:#38bdf8;--green:#22c55e;--yellow:#facc15;--red:#ef4444;
+      --border:#334155;--good:#14532d;--warn:#713f12;--bad:#7f1d1d
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:linear-gradient(180deg,#020617,#0f172a);color:var(--text)
+    }
+    header{
+      position:sticky;top:0;z-index:10;backdrop-filter:blur(10px);
+      background:rgba(15,23,42,.9);border-bottom:1px solid var(--border);padding:16px
+    }
+    h1{margin:0 0 8px;font-size:1.3rem}
+    .nav{display:flex;flex-wrap:wrap;gap:8px}
+    .nav button,.btn{
+      border:1px solid var(--border);background:var(--panel2);color:var(--text);
+      padding:10px 14px;border-radius:12px;cursor:pointer
+    }
+    .nav button.active{background:var(--accent);color:#00111a;font-weight:700}
+    main{max-width:1100px;margin:0 auto;padding:16px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+    .card{
+      background:rgba(17,24,39,.92);border:1px solid var(--border);border-radius:18px;
+      padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.25)
+    }
+    input,textarea,select{
+      width:100%;margin:8px 0 12px;padding:12px 14px;border-radius:12px;
+      border:1px solid var(--border);background:#0b1220;color:var(--text)
+    }
+    textarea{min-height:110px;resize:vertical}
+    .row{display:flex;gap:8px;flex-wrap:wrap}
+    .row > *{flex:1}
+    .muted{color:var(--muted);font-size:.92rem}
+    .badge{
+      display:inline-block;padding:4px 8px;border-radius:999px;font-size:.8rem;margin-left:8px
+    }
+    .badge.green{background:var(--good);color:#bbf7d0}
+    .badge.yellow{background:var(--warn);color:#fde68a}
+    .badge.red{background:var(--bad);color:#fecaca}
+    .hidden{display:none !important}
+    .flash-front{
+      min-height:120px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;
+      text-align:center;padding:16px;border:1px dashed var(--border);border-radius:16px;background:#0b1220
+    }
+    .flash-back{
+      margin-top:12px;padding:14px;border-radius:14px;background:#0b1220;border:1px solid var(--border)
+    }
+    .review-meta{
+      display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;color:var(--muted);font-size:.9rem
+    }
+    .pill{padding:5px 10px;border-radius:999px;background:#0b1220;border:1px solid var(--border)}
+    .small{font-size:.9rem}
+    .result{
+      white-space:pre-wrap;background:#0b1220;border:1px solid var(--border);padding:12px;border-radius:12px
+    }
+    .danger{background:#7f1d1d}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>HSC Study App</h1>
+    <div class="nav">
+      <button class="tab-btn active" data-tab="flashcards">Active Recall</button>
+      <button class="tab-btn" data-tab="shortanswer">Short Answer</button>
+      <button class="tab-btn" data-tab="progress">Progress</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="flashcards" class="tab">
+      <div class="grid">
+        <div class="card">
+          <h2>Add Flashcard</h2>
+          <input id="fcSubject" placeholder="Subject e.g. Biology" />
+          <input id="fcTopic" placeholder="Topic e.g. Homeostasis" />
+          <input id="fcFront" placeholder="Question / prompt" />
+          <textarea id="fcBack" placeholder="Answer / notes"></textarea>
+          <button class="btn" onclick="addFlashcard()">Save Flashcard</button>
+          <p class="muted">Green = review in 6 days, yellow = 3 days, red = next day.</p>
+        </div>
+
+        <div class="card">
+          <h2>Study Card</h2>
+          <div id="flashStudy" class="flash-front">No card loaded yet</div>
+          <div id="flashBack" class="flash-back hidden"></div>
+          <div class="review-meta">
+            <span id="flashMetaSubject" class="pill">Subject: -</span>
+            <span id="flashMetaTopic" class="pill">Topic: -</span>
+            <span id="flashMetaDue" class="pill">Due: -</span>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" onclick="showAnswer()">Show Answer</button>
+            <button class="btn" style="background:var(--green)" onclick="gradeFlashcard('green')">Green</button>
+            <button class="btn" style="background:var(--yellow); color:#111827" onclick="gradeFlashcard('yellow')">Yellow</button>
+            <button class="btn danger" onclick="gradeFlashcard('red')">Red</button>
+          </div>
+          <p class="muted" id="flashHint"></p>
+        </div>
+
+        <div class="card">
+          <h2>Flashcard List</h2>
+          <div id="flashList" class="small muted">No flashcards yet.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="shortanswer" class="tab hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>Upload / Paste Task</h2>
+          <input id="saSubject" placeholder="Subject e.g. Business Studies" />
+          <input id="saQuestion" placeholder="Question title / number" />
+          <textarea id="saPrompt" placeholder="Paste the short-answer question here"></textarea>
+          <textarea id="saMarking" placeholder="Paste your marking criteria / dot points here"></textarea>
+          <button class="btn" onclick="saveShortAnswer()">Save Task</button>
+          <p class="muted">For NESA papers, keep uploads for private study use and do not redistribute copyrighted material.</p>
+        </div>
+
+        <div class="card">
+          <h2>Practice Response</h2>
+          <select id="saTaskSelect" onchange="loadSelectedTask()"></select>
+          <textarea id="saResponse" placeholder="Type your answer here"></textarea>
+          <button class="btn" onclick="markResponse()">Mark Response</button>
+          <div id="saResult" class="result" style="margin-top:12px">Marking output will appear here.</div>
+        </div>
+
+        <div class="card">
+          <h2>Saved Tasks</h2>
+          <div id="taskList" class="small muted">No tasks saved yet.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="progress" class="tab hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>Study Stats</h2>
+          <div id="stats" class="result">Loading...</div>
+        </div>
+        <div class="card">
+          <h2>Reset Data</h2>
+          <button class="btn danger" onclick="resetAll()">Delete All Local Data</button>
+          <p class="muted">This only clears data in this browser/device.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const LS={flashcards:'hsc_flashcards_v1',tasks:'hsc_tasks_v1'};
+    let currentFlashIndex=-1;
+    let currentTaskIndex=-1;
+    let answerVisible=false;
+
+    const now=()=>new Date();
+    const todayISO=()=>new Date().toISOString().slice(0,10);
+    const addDays=(date,days)=>{const d=new Date(date);d.setDate(d.getDate()+days);return d;};
+    const isoDate=d=>d.toISOString().slice(0,10);
+
+    function loadData(key,fallback){
+      try{return JSON.parse(localStorage.getItem(key))||fallback}catch{return fallback}
+    }
+    function saveData(key,value){localStorage.setItem(key,JSON.stringify(value))}
+    function getFlashcards(){return loadData(LS.flashcards,[])}
+    function setFlashcards(cards){saveData(LS.flashcards,cards)}
+    function getTasks(){return loadData(LS.tasks,[])}
+    function setTasks(tasks){saveData(LS.tasks,tasks)}
+
+    document.querySelectorAll('.tab-btn').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.tab').forEach(t=>t.classList.add('hidden'));
+        document.getElementById(btn.dataset.tab).classList.remove('hidden');
+      });
+    });
+
+    function addFlashcard(){
+      const subject=fcSubject.value.trim();
+      const topic=fcTopic.value.trim();
+      const front=fcFront.value.trim();
+      const back=fcBack.value.trim();
+      if(!front||!back)return alert('Please enter both question and answer.');
+      const cards=getFlashcards();
+      cards.push({
+        id:crypto.randomUUID(),
+        subject,topic,front,back,
+        grade:'red',
+        due:todayISO(),
+        createdAt:todayISO(),
+        lastReviewed:null,
+        history:[]
+      });
+      setFlashcards(cards);
+      fcSubject.value=fcTopic.value=fcFront.value=fcBack.value='';
+      renderAll();
+      alert('Flashcard saved.');
+    }
+
+    function nextDueByGrade(grade){
+      if(grade==='green')return 6;
+      if(grade==='yellow')return 3;
+      return 1;
+    }
+
+    function getDueCards(){
+      const cards=getFlashcards();
+      const today=todayISO();
+      return cards
+        .map((c,i)=>({...c,_index:i}))
+        .filter(c=>!c.due||c.due<=today)
+        .sort((a,b)=>(a.due||'').localeCompare(b.due||''));
+    }
+
+    function loadNextFlashcard(){
+      const due=getDueCards();
+      if(!due.length){
+        currentFlashIndex=-1;
+        flashStudy.textContent='No cards due right now.';
+        flashBack.classList.add('hidden');
+        flashBack.textContent='';
+        flashMetaSubject.textContent='Subject: -';
+        flashMetaTopic.textContent='Topic: -';
+        flashMetaDue.textContent='Due: -';
+        flashHint.textContent='Add more cards or wait for the next review date.';
+        answerVisible=false;
+        return;
+      }
+      const card=due[0];
+      currentFlashIndex=card._index;
+      flashStudy.textContent=card.front;
+      flashBack.classList.add('hidden');
+      flashBack.textContent=card.back;
+      flashMetaSubject.textContent='Subject: '+(card.subject||'-');
+      flashMetaTopic.textContent='Topic: '+(card.topic||'-');
+      flashMetaDue.textContent='Due: '+(card.due||'-');
+      flashHint.textContent='';
+      answerVisible=false;
+    }
+
+    function showAnswer(){
+      if(currentFlashIndex<0)return;
+      flashBack.classList.remove('hidden');
+      answerVisible=true;
+    }
+
+    function gradeFlashcard(grade){
+      const cards=getFlashcards();
+      if(currentFlashIndex<0||!cards[currentFlashIndex])return;
+      const card=cards[currentFlashIndex];
+      const days=nextDueByGrade(grade);
+      card.grade=grade;
+      card.lastReviewed=todayISO();
+      card.due=isoDate(addDays(now(),days));
+      card.history=card.history||[];
+      card.history.push({date:todayISO(),grade});
+      cards[currentFlashIndex]=card;
+      setFlashcards(cards);
+      renderAll();
+      loadNextFlashcard();
+    }
+
+    function renderFlashList(){
+      const cards=getFlashcards();
+      if(!cards.length){
+        flashList.innerHTML='No flashcards yet.';
+        return;
+      }
+      flashList.innerHTML=cards.map(c=>{
+        const badge=`<span class="badge ${c.grade}">${c.grade}</span>`;
+        return `<div class="card" style="margin:10px 0; padding:12px; background:#0b1220">
+          <div><strong>${escapeHtml(c.front)}</strong>${badge}</div>
+          <div class="muted">${escapeHtml(c.subject||'-')} • ${escapeHtml(c.topic||'-')}</div>
+          <div class="muted">Due: ${escapeHtml(c.due||'-')}</div>
+        </div>`;
+      }).join('');
+    }
+
+    function saveShortAnswer(){
+      const subject=saSubject.value.trim();
+      const question=saQuestion.value.trim();
+      const prompt=saPrompt.value.trim();
+      const marking=saMarking.value.trim();
+      if(!prompt)return alert('Please paste the question.');
+      const tasks=getTasks();
+      tasks.push({
+        id:crypto.randomUUID(),
+        subject,question,prompt,marking,responses:[]
+      });
+      setTasks(tasks);
+      saSubject.value=saQuestion.value=saPrompt.value=saMarking.value='';
+      renderAll();
+      alert('Task saved.');
+    }
+
+    function renderTaskSelect(){
+      const tasks=getTasks();
+      saTaskSelect.innerHTML=tasks.length
+        ? tasks.map((t,i)=>`<option value="${i}">${escapeHtml(t.subject||'Task')} - ${escapeHtml(t.question||'Untitled')}</option>`).join('')
+        : `<option value="-1">No tasks saved</option>`;
+      currentTaskIndex=tasks.length?0:-1;
+    }
+
+    function loadSelectedTask(){
+      currentTaskIndex=parseInt(saTaskSelect.value,10);
+      const tasks=getTasks();
+      const task=tasks[currentTaskIndex];
+      if(!task)return;
+      saResult.textContent=`Prompt:\n${task.prompt}\n\nMarking criteria:\n${task.marking||'No marking criteria added.'}`;
+    }
+
+    function markResponse(){
+      const tasks=getTasks();
+      const task=tasks[currentTaskIndex];
+      if(!task)return alert('Please save and select a task first.');
+      const response=saResponse.value.trim();
+      if(!response)return alert('Please type a response.');
+      const promptWords=task.prompt.toLowerCase().split(/\W+/).filter(Boolean);
+      const markingWords=(task.marking||'').toLowerCase().split(/\W+/).filter(Boolean);
+      const responseWords=response.toLowerCase().split(/\W+/).filter(Boolean);
+
+      const promptHits=promptWords.filter(w=>responseWords.includes(w)).length;
+      const markingHits=markingWords.filter(w=>responseWords.includes(w)).length;
+      const roughScore=Math.min(100,Math.round(((promptHits+markingHits)/Math.max(10,markingWords.length+5))*100));
+
+      const feedback=
+`AI-style draft marking
+Subject: ${task.subject||'-'}
+Question: ${task.question||'-'}
+Estimated score: ${roughScore}/100
+
+Matched marking points:
+${markingHits ? markingWords.filter(w=>responseWords.includes(w)).slice(0,10).join(', ') : 'None detected'}
+
+Suggestions:
+- Add more syllabus-specific keywords.
+- Use direct evidence and clearer structure.
+- Match the wording of the question more closely.`;
+
+      task.responses.push({
+        date:todayISO(),
+        response,
+        feedback,
+        score:roughScore
+      });
+      tasks[currentTaskIndex]=task;
+      setTasks(tasks);
+      saResult.textContent=feedback;
+      renderAll();
+    }
+
+    function renderTaskList(){
+      const tasks=getTasks();
+      if(!tasks.length){
+        taskList.textContent='No tasks saved yet.';
+        return;
+      }
+      taskList.innerHTML=tasks.map(t=>`
+        <div class="card" style="margin:10px 0; padding:12px; background:#0b1220">
+          <div><strong>${escapeHtml(t.subject||'Task')}</strong></div>
+          <div class="muted">${escapeHtml(t.question||'Untitled')}</div>
+          <div class="muted">Responses saved: ${t.responses ? t.responses.length : 0}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderStats(){
+      const cards=getFlashcards();
+      const tasks=getTasks();
+      const due=getDueCards().length;
+      const counts={green:0,yellow:0,red:0};
+      cards.forEach(c=>counts[c.grade||'red']=(counts[c.grade||'red']||0)+1);
+      stats.textContent=
+`Flashcards: ${cards.length}
+Due today: ${due}
+Green: ${counts.green}
+Yellow: ${counts.yellow}
+Red: ${counts.red}
+
+Short-answer tasks: ${tasks.length}
+Saved responses: ${tasks.reduce((a,t)=>a+(t.responses?t.responses.length:0),0)}`;
+    }
+
+    function resetAll(){
+      if(confirm('Delete all flashcards and tasks from this browser?')){
+        localStorage.removeItem(LS.flashcards);
+        localStorage.removeItem(LS.tasks);
+        renderAll();
+        loadNextFlashcard();
+        saResult.textContent='Marking output will appear here.';
+      }
+    }
+
+    function escapeHtml(str){
+      return String(str)
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;')
+        .replaceAll('"','&quot;')
+        .replaceAll("'","&#39;");
+    }
+
+    function renderAll(){
+      renderFlashList();
+      renderTaskSelect();
+      renderTaskList();
+      renderStats();
+    }
+
+    renderAll();
+    loadNextFlashcard();
+  </script>
+</body>
+</html>
